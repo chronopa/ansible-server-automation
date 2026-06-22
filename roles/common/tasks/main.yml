@@ -1,0 +1,56 @@
+---
+- name: Update apt cache
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: Install basic packages
+  apt:
+    name: "{{ item }}"
+    state: present
+  loop:
+    - curl
+    - wget
+    - vim
+    - htop
+    - git
+    - net-tools
+    - dnsutils
+    - traceroute
+    - telnet
+
+- name: Set timezone
+  timezone:
+    name: UTC
+
+- name: Configure NTP
+  apt:
+    name: chrony
+    state: present
+
+- name: Enable NTP
+  service:
+    name: chrony
+    state: started
+    enabled: yes
+
+- name: Configure sysctl parameters
+  sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    sysctl_set: yes
+  loop:
+    - { key: 'net.ipv4.ip_forward', value: '1' }
+    - { key: 'net.bridge.bridge-nf-call-iptables', value: '1' }
+    - { key: 'net.bridge.bridge-nf-call-ip6tables', value: '1' }
+    - { key: 'vm.swappiness', value: '10' }
+
+- name: Disable swap
+  command: swapoff -a
+  when: ansible_swaptotal_mb > 0
+
+- name: Remove swap from fstab
+  lineinfile:
+    path: /etc/fstab
+    regexp: '^[^\s]+\s+swap'
+    state: absent

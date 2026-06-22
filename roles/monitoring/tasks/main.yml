@@ -1,0 +1,51 @@
+---
+- name: Install Node Exporter
+  block:
+    - name: Create node_exporter user
+      user:
+        name: node_exporter
+        shell: /bin/false
+        home: /var/lib/node_exporter
+        createhome: no
+
+    - name: Download Node Exporter
+      get_url:
+        url: https://github.com/prometheus/node_exporter/releases/download/v1.6.1/node_exporter-1.6.1.linux-amd64.tar.gz
+        dest: /tmp/node_exporter.tar.gz
+
+    - name: Extract Node Exporter
+      unarchive:
+        src: /tmp/node_exporter.tar.gz
+        dest: /tmp
+        remote_src: yes
+
+    - name: Install Node Exporter binary
+      copy:
+        src: /tmp/node_exporter-1.6.1.linux-amd64/node_exporter
+        dest: /usr/local/bin/
+        mode: '0755'
+        remote_src: yes
+
+    - name: Create Node Exporter systemd unit
+      copy:
+        content: |
+          [Unit]
+          Description=Node Exporter
+          After=network.target
+
+          [Service]
+          User=node_exporter
+          Group=node_exporter
+          Type=simple
+          ExecStart=/usr/local/bin/node_exporter
+
+          [Install]
+          WantedBy=multi-user.target
+        dest: /etc/systemd/system/node-exporter.service
+
+    - name: Enable and start Node Exporter
+      systemd:
+        name: node-exporter
+        daemon_reload: yes
+        state: started
+        enabled: yes

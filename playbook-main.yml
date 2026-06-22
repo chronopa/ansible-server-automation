@@ -1,0 +1,36 @@
+---
+- name: Configure infrastructure
+  hosts: all
+  become: true
+  roles:
+    - common
+    - docker
+    - monitoring
+    - security
+
+- name: Configure web servers
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Install nginx
+      apt:
+        name: nginx
+        state: present
+    
+    - name: Start nginx
+      service:
+        name: nginx
+        state: started
+        enabled: yes
+
+- name: Configure Kubernetes masters
+  hosts: kubernetes_masters
+  become: true
+  roles:
+    - kubernetes-master
+
+- name: Configure Kubernetes workers
+  hosts: kubernetes_workers
+  become: true
+  roles:
+    - kubernetes-worker
